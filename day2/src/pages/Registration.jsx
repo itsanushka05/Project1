@@ -5,34 +5,49 @@ function Registration({onRegisterSuccesful}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async(e) => {
     e.preventDefault();
 
     if (!name || !email || !password) {
       setMessage("All fields are required");
       return;
     }
-    //Storing data locally here
-    const userData = {
-      name,
-      email,
-      password,
-    };
-    localStorage.setItem("userData", JSON.stringify(userData));
-    // for now just showing success
-    setMessage("Registration successful ✅");
 
+    try {
+      setLoading(true);
+      setMessage("");
+      const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setMessage(data.message || "Registration failed");
+        setLoading(false);
+        return;
+      }
+
+      setMessage( "Registration Successful!");
+  
     // clear form
     setName("");
     setEmail("");
     setPassword("");
-  
-
-  setTimeout(() => {
-  onRegisterSuccesful();  
-  },2000);
-};
+    setLoading(false);
+    setTimeout(() => {
+     onRegisterSuccesful();  
+     },2000);
+  } catch (err) {
+    console.error(err);
+    setMessage("Server error");
+    setLoading(false);
+  }
+  };
 
 
 
@@ -71,7 +86,8 @@ function Registration({onRegisterSuccesful}) {
           />
         </div>
 
-        <button type="submit">Register</button>
+        <button type="submit" disabled={loading}>
+          {loading ? "Registering..." : "Register"}</button>
       </form>
     </div>
   );
